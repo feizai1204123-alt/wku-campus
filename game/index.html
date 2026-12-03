@@ -111,7 +111,7 @@ body {
 
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":18472572,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"mobile.pck":33268800,"index.pck":33268800,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
@@ -199,7 +199,18 @@ const engine = new Engine(GODOT_CONFIG);
 		}
 	} else {
 		setStatusMode('progress');
+	// WKU: phones get the ETC2 pack (GPU-compressed textures, small VRAM), desktops the S3TC pack; ?pck=index|mobile forces one
+	const wkuPack = (function () {
+		try {
+			const q = new URLSearchParams(location.search).get('pck'); if (q === 'index' || q === 'mobile') return q + '.pck';
+			const gl = document.createElement('canvas').getContext('webgl2'); if (!gl) return 'index.pck';
+			const s3 = gl.getExtension('WEBGL_compressed_texture_s3tc'), etc = gl.getExtension('WEBGL_compressed_texture_etc');
+			return (!s3 && etc) ? 'mobile.pck' : 'index.pck';
+		} catch (e) { return 'index.pck'; }
+	}());
+	window.__wkuPack = wkuPack;
 		engine.startGame({
+			'mainPack': wkuPack,
 			'onProgress': function (current, total) {
 				if (current > 0 && total > 0) {
 					statusProgress.value = current;
